@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { toast } from '@spartan-ng/brain/sonner';
@@ -8,7 +9,8 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ApiService } from '../core/api.service';
 import { FinanceStore, errorMessage } from '../core/finance.store';
-import { MONTH_NAMES } from '../core/format';
+import { CURRENCY, MONTH_NAMES, monthName } from '../core/format';
+import { round2 } from '../core/ledger';
 import type { Entry } from '../core/models';
 
 let editorCount = 0;
@@ -19,7 +21,7 @@ let editorCount = 0;
  */
 @Component({
   selector: 'app-entry-editor',
-  imports: [FormsModule, HlmButtonImports, HlmFieldImports, HlmInputImports, HlmLabelImports, HlmNativeSelectImports],
+  imports: [CurrencyPipe, FormsModule, HlmButtonImports, HlmFieldImports, HlmInputImports, HlmLabelImports, HlmNativeSelectImports],
   template: `
     <form #f="ngForm" [id]="formId" (ngSubmit)="save()" class="grid gap-3">
       <!-- Order: month → amount → category (month first so the phone keyboard doesn't pop up on open) -->
@@ -70,6 +72,16 @@ let editorCount = 0;
         </div>
       }
 
+      @if (monthSoFar(); as s) {
+        <p class="-mt-1 text-xs text-muted-foreground">
+          {{ s.name }} in {{ s.month }} so far:
+          <span class="tabular-nums">{{ s.total | currency: currency : 'symbol' : '1.0-2' }}</span>
+          @if (s.after !== null) {
+            → <span class="tabular-nums">{{ s.after | currency: currency : 'symbol' : '1.0-2' }}</span> with this
+          }
+        </p>
+      }
+
       @if (itemsForCategory().length) {
         <div hlmField>
           <label hlmLabel for="ee-item">Item</label>
@@ -109,6 +121,7 @@ export class EntryEditor {
   readonly cancelled = output<void>();
 
   protected readonly monthNames = MONTH_NAMES;
+  protected readonly currency = CURRENCY;
   protected readonly kinds = [
     { kind: 'expense', label: 'Expenses' },
     { kind: 'income', label: 'Income' },
@@ -128,6 +141,18 @@ export class EntryEditor {
 
   private readonly category = computed(() => this.categoryId() ?? this.pickedCategory());
   protected readonly itemsForCategory = computed(() => this.store.items().filter((i) => i.categoryId === this.category()));
+
+  /** When adding: the chosen category's total for the chosen month, and what it becomes with this amount. */
+  protected readonly monthSoFar = computed(() => {
+    const id = this.category();
+    if (this.entry() || !id) return null;
+    const cat = this.store.categories().find((c) => c.id === id);
+    if (!cat) return null;
+    const m = this.month();
+    const total = round2(this.store.totals()?.byCategory.get(id)?.[m] ?? 0);
+    const n = Number(this.amount());
+    return { name: cat.name, month: monthName(m), total, after: this.amount() && Number.isFinite(n) && n ? round2(total + n) : null };
+  });
 
   /** Starred categories and items (trips) of the open year, as quick-pick chips. */
   protected readonly favorites = computed(() => {

@@ -96,7 +96,9 @@ private/                  git-ignored — the owner's real workbook lives here. 
   - The add dialog starts on the active month (see Closed months) and explains it when that differs from the calendar month. On phones it auto-opens once per launch, for the current year only.
   - The amount field is a text input sanitised to digits, one decimal point (comma → point), 2 decimals and an optional leading minus.
   - An ongoing trip (an item whose month matches) is preselected.
+  - When adding, a line under the category shows its total for the chosen month so far, and the total with this amount.
   - Favourites appear as chips above the Category dropdown (quick add only, not in a cell). A trip chip selects its category **and** the trip; `preferredItem` stops the ongoing-trip effect from overriding that choice.
+- **Summary cards** (`shared/summary-cards.ts`): on the year view (`period="month"`) Income and Expenses are for the active month and Stocks is the latest counted stocks value (falls back to last December's); the dashboard keeps year totals. Result is the year final in both.
 - **Dashboard:** Balance has a Lines/Stacked toggle, Stacked by default (stacked = each account + stocks value per month). Top expense categories shows the top 12, with "Show all"; the chart height grows with the number of rows.
 
 ## Architecture rules

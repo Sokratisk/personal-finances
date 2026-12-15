@@ -89,7 +89,7 @@ let autoAddShown = false;
       </section>
     } @else if (store.data(); as d) {
       <div class="grid gap-6">
-        <app-summary-cards />
+        <app-summary-cards period="month" />
 
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="mr-auto text-xl font-semibold">{{ d.year.year }}</h1>
