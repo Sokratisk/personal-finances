@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { ApiService } from './api.service';
 import { FinanceStore } from './finance.store';
 import type { Entry, YearData } from './models';
 
@@ -22,6 +23,43 @@ function year(): YearData {
     months: { 1: [], 2: [], 3: [e('s', 'sal', 500), e('g', 'gro', 200), e('u', 'unt', 100)], 4: [], 5: [], 6: [], 7: [], 8: [], 9: [], 10: [], 11: [], 12: [] },
   };
 }
+
+describe('FinanceStore — year opened on launch', () => {
+  const now = new Date().getFullYear();
+
+  async function launch(years: number[], decemberCounted: boolean) {
+    const api = {
+      profile: async () => ({ profile: { years, accounts: [], funds: [] }, serviceAccountEmail: null }),
+      year: async (y: number) => {
+        const d = year();
+        const counts = y === now && decemberCounted ? { '12': { balances: { bank: 1 } } } : {};
+        return { ...d, year: { ...d.year, year: y, counts } };
+      },
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
+    const store = TestBed.inject(FinanceStore);
+    await store.init('u');
+    expect(store.error()).toBeNull();
+    expect(store.data()?.year.year).toBe(store.selectedYear());
+    return store.selectedYear();
+  }
+
+  it('stays on the current year until December is counted', async () => {
+    expect(await launch([now, now + 1], false)).toBe(now);
+  });
+
+  it('opens the next year once December is counted', async () => {
+    expect(await launch([now, now + 1], true)).toBe(now + 1);
+  });
+
+  it('stays on the finished year when the next one does not exist', async () => {
+    expect(await launch([now], true)).toBe(now);
+  });
+
+  it('opens the latest year when the current one does not exist', async () => {
+    expect(await launch([now - 2, now - 1], false)).toBe(now - 1);
+  });
+});
 
 describe('FinanceStore — counted months stay consistent', () => {
   let store: FinanceStore;

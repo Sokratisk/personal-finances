@@ -67,7 +67,10 @@ export class FinanceStore {
 
   private loadedFor: string | null = null;
 
-  /** Load profile + the current (or latest) year once per signed-in user. */
+  /**
+   * Load profile + the current (or latest) year once per signed-in user.
+   * If the current year is finished (December counted) and the next one exists, open that instead.
+   */
   async init(uid: string) {
     if (this.loadedFor === uid) return;
     this.loadedFor = uid;
@@ -78,7 +81,14 @@ export class FinanceStore {
       const years = this.years();
       const now = new Date().getFullYear();
       const pick = years.includes(now) ? now : years.at(-1);
-      if (pick) await this.selectYear(pick);
+      if (!pick) return;
+      this.selectedYear.set(pick);
+      let data = await this.api.year(pick);
+      if (pick === now && years.includes(now + 1) && countTotal(data.year.counts[12]) !== undefined) {
+        this.selectedYear.set(now + 1);
+        data = await this.api.year(now + 1);
+      }
+      this.data.set(data);
     } catch (e) {
       this.error.set(errorMessage(e));
     } finally {
