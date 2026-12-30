@@ -9,7 +9,7 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ApiService } from '../core/api.service';
 import { FinanceStore, errorMessage } from '../core/finance.store';
-import { CURRENCY, MONTH_NAMES, monthName } from '../core/format';
+import { CURRENCY, MONTH_NAMES, formatMoney, monthName } from '../core/format';
 import { round2 } from '../core/ledger';
 import type { Entry } from '../core/models';
 
@@ -253,11 +253,22 @@ export class EntryEditor {
         this.amount.set('');
         this.note.set('');
       }
+      this.confirmSaved(categoryId, this.month(), amount, !!e);
       this.saved.emit();
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** Success toast with the category's new total for that month (blurred in privacy mode). */
+  private confirmSaved(categoryId: string, month: number, amount: number, edited: boolean) {
+    const name = this.store.categories().find((c) => c.id === categoryId)?.name ?? 'Amount';
+    const total = round2(this.store.totals()?.byCategory.get(categoryId)?.[month] ?? 0);
+    toast.success(edited ? `${name} updated` : `Added ${formatMoney(amount)} to ${name}`, {
+      description: `${name} in ${monthName(month)}: ${formatMoney(total)}`,
+      class: 'sensitive',
+    });
   }
 }

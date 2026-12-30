@@ -72,8 +72,8 @@ const columns = col.columns([
       </div>
 
       <section hlmCard class="py-0">
-        <div hlmTableContainer class="max-h-[70vh]">
-          <table hlmTable>
+        <div hlmTableContainer class="max-h-[70vh] lg:max-h-[calc(100dvh-13rem)]">
+          <table hlmTable class="lg:text-base lg:[&_td]:px-4 lg:[&_td]:py-2.5 lg:[&_th]:px-4">
             <thead hlmTHead class="sticky top-0 bg-card">
               @for (group of table.getHeaderGroups(); track group.id) {
                 <tr hlmTr>
